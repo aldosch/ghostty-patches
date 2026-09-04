@@ -69,6 +69,10 @@ class TitlebarTabsTahoeTerminalWindow: TransparentTitlebarTerminalWindow, NSTool
         // on this function to learn why we need to check this here.
         setupTabBar()
 
+        // Keep the tab bar hidden across main-window switches: AppKit re-attaches
+        // the NSTabBar to whichever window gains main.
+        hideTabBarUI()
+
         viewModel.isMainWindow = true
     }
 
@@ -108,6 +112,7 @@ class TitlebarTabsTahoeTerminalWindow: TransparentTitlebarTerminalWindow, NSTool
             // If we don't do this then on launch windows with restored state with tabs will end
             // up with messed up tab bars that don't show all tabs.
             self.setupTabBar()
+            self.hideTabBarUI()
         }
     }
 
@@ -204,6 +209,10 @@ class TitlebarTabsTahoeTerminalWindow: TransparentTitlebarTerminalWindow, NSTool
         clipView.needsLayout = true
         accessoryView.needsLayout = true
 
+        // Keep the tab bar UI invisible: tabs remain fully functional (keybinds,
+        // Window menu, AppleScript) but AppKit's bar is never shown.
+        hideTabBarUI()
+
         // Setup an observer for the NSTabBar frame. When system appearance changes or
         // other events occur, the tab bar can resize and clear our constraints. When this
         // happens, we need to remove our custom constraints and re-apply them once the
@@ -222,8 +231,21 @@ class TitlebarTabsTahoeTerminalWindow: TransparentTitlebarTerminalWindow, NSTool
             // Wait a tick to let the new tab bars appear and then set them up.
             DispatchQueue.main.async {
                 self.setupTabBar()
+                self.hideTabBarUI()
             }
         }
+    }
+
+    /// Hides the native tab bar UI (and the clip view AppKit hosts it in) while
+    /// leaving the window's tab group untouched, so tabs keep working via
+    /// keybinds, the Window menu, and the AppleScript API. Re-asserted on every
+    /// setup pass because AppKit re-shows the bar when it moves it between
+    /// windows in the tab group.
+    func hideTabBarUI() {
+        guard let tabBarView = self.tabBarView else { return }
+        tabBarView.isHidden = true
+        tabBarView.firstSuperview(withClassName: "NSTitlebarAccessoryClipView")?.isHidden = true
+        tabBarView.firstSuperview(withClassName: "NSTitlebarAccessoryContainerView")?.isHidden = true
     }
 
     func removeTabBar() {
