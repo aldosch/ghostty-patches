@@ -526,6 +526,35 @@ pub fn performAllAction(
     }
 }
 
+/// Set the font size on all surfaces. If `points` is null then each surface
+/// resets to its own configured original font size. Each surface keeps its
+/// own DPI so multi-monitor setups render correctly.
+///
+/// This implements the `zoom-shared` configuration: font size changes apply
+/// app-wide rather than to a single surface.
+pub fn broadcastFontSize(
+    self: *App,
+    points: ?f32,
+    adjusted: bool,
+) void {
+    for (self.surfaces.items) |surface| {
+        const s = surface.core();
+
+        var size = s.font_size;
+        size.points = points orelse s.config.original_font_size;
+
+        s.setFontSize(size) catch |err| {
+            log.warn("error setting font size on surface id={x} err={}", .{
+                s.id,
+                err,
+            });
+            continue;
+        };
+
+        s.font_size_adjusted = adjusted;
+    }
+}
+
 /// Handle a window message
 fn surfaceMessage(self: *App, surface: *Surface, msg: apprt.surface.Message) !void {
     // We want to ensure our window is still active. Window messages

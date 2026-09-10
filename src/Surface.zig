@@ -297,6 +297,7 @@ const DerivedConfig = struct {
 
     /// For docs for these, see the associated config they are derived from.
     original_font_size: f32,
+    zoom_shared: bool,
     keybind: configpkg.Keybinds,
     abnormal_command_exit_runtime_ms: u32,
     clipboard_read: configpkg.ClipboardAccess,
@@ -377,6 +378,7 @@ const DerivedConfig = struct {
 
         return .{
             .original_font_size = config.@"font-size",
+            .zoom_shared = config.@"zoom-shared",
             .keybind = try config.keybind.clone(alloc),
             .abnormal_command_exit_runtime_ms = config.@"abnormal-command-exit-runtime",
             .clipboard_read = config.@"clipboard-read",
@@ -5107,10 +5109,14 @@ pub fn performBindingAction(self: *Surface, action: input.Binding.Action) !bool 
             // Max point size is somewhat arbitrary.
             var size = self.font_size;
             size.points = @min(size.points + clamped_delta, 255);
-            try self.setFontSize(size);
+            if (self.config.zoom_shared) {
+                self.app.broadcastFontSize(size.points, true);
+            } else {
+                try self.setFontSize(size);
 
-            // Mark that we manually adjusted the font size
-            self.font_size_adjusted = true;
+                // Mark that we manually adjusted the font size
+                self.font_size_adjusted = true;
+            }
         },
 
         .decrease_font_size => |delta| {
@@ -5121,21 +5127,29 @@ pub fn performBindingAction(self: *Surface, action: input.Binding.Action) !bool 
 
             var size = self.font_size;
             size.points = @max(1, size.points - clamped_delta);
-            try self.setFontSize(size);
+            if (self.config.zoom_shared) {
+                self.app.broadcastFontSize(size.points, true);
+            } else {
+                try self.setFontSize(size);
 
-            // Mark that we manually adjusted the font size
-            self.font_size_adjusted = true;
+                // Mark that we manually adjusted the font size
+                self.font_size_adjusted = true;
+            }
         },
 
         .reset_font_size => {
             log.debug("reset font size", .{});
 
-            var size = self.font_size;
-            size.points = self.config.original_font_size;
-            try self.setFontSize(size);
+            if (self.config.zoom_shared) {
+                self.app.broadcastFontSize(null, false);
+            } else {
+                var size = self.font_size;
+                size.points = self.config.original_font_size;
+                try self.setFontSize(size);
 
-            // Reset font size also resets the manual adjustment state
-            self.font_size_adjusted = false;
+                // Reset font size also resets the manual adjustment state
+                self.font_size_adjusted = false;
+            }
         },
 
         .set_font_size => |points| {
@@ -5143,10 +5157,14 @@ pub fn performBindingAction(self: *Surface, action: input.Binding.Action) !bool 
 
             var size = self.font_size;
             size.points = std.math.clamp(points, 1.0, 255.0);
-            try self.setFontSize(size);
+            if (self.config.zoom_shared) {
+                self.app.broadcastFontSize(size.points, true);
+            } else {
+                try self.setFontSize(size);
 
-            // Mark that we manually adjusted the font size
-            self.font_size_adjusted = true;
+                // Mark that we manually adjusted the font size
+                self.font_size_adjusted = true;
+            }
         },
 
         .prompt_surface_title => return try self.rt_app.performAction(

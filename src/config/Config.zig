@@ -2106,6 +2106,12 @@ keybind: Keybinds = .{},
 /// configuration `font-size` will be used.
 @"window-inherit-font-size": bool = true,
 
+/// If true, font size changes (increase, decrease, reset, or setting an
+/// explicit size) apply to all windows, tabs, and splits instead of only the
+/// surface that triggered the action. This keeps the font size consistent
+/// across the entire application.
+@"zoom-shared": bool = false,
+
 /// Configure a preference for window decorations. This setting specifies
 /// a _preference_; the actual OS, desktop environment, window manager, etc.
 /// may override this preference. Ghostty will do its best to respect this
