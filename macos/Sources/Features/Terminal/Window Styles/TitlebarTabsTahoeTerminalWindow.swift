@@ -318,16 +318,15 @@ extension TitlebarTabsTahoeTerminalWindow {
             return viewModel.title.isEmpty ? " " : viewModel.title
         }
 
+        // Always show the title, even when the window has a tab bar: the
+        // local hideTabBarUI() patch keeps the bar's UI invisible, so the
+        // toolbar title is the only indicator of the focused tab (which is
+        // the shell's cwd, set via fish_title). Upstream renders a 1x1 clear
+        // view here when hasTabBar is set, which hides the title entirely.
+        // The empty-title → space fallback below still matters: a zero-sized
+        // view makes NSToolbar delete the item.
         var body: some View {
-            if !viewModel.hasTabBar {
-                titleText
-            } else {
-                // 1x1.gif strikes again! For real: if we render a zero-sized
-                // view here then the toolbar just disappears our view. I don't
-                // know. On macOS 26.1+ the view no longer disappears, but the
-                // toolbar still logs an ambiguous content size warning.
-                Color.clear.frame(width: 1, height: 1)
-            }
+            titleText
         }
 
         @ViewBuilder
@@ -338,7 +337,6 @@ extension TitlebarTabsTahoeTerminalWindow {
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .frame(maxWidth: .greatestFiniteMagnitude, alignment: .center)
-                .opacity(viewModel.hasTabBar ? 0 : 1) // hide when in fullscreen mode, where title bar will appear in the leading area under window buttons
         }
     }
 }
