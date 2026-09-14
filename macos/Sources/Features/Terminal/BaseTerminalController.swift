@@ -909,6 +909,16 @@ class BaseTerminalController: NSWindowController,
     }
 
     private func titleDidChange(to: String) {
+        // A configured `title` pins the window title for the lifetime of the
+        // window: ignore OSC title changes from the shell or TUI apps.
+        // Upstream only uses the config title as the initial window title
+        // and lets set_title apprt actions override it.
+        if let pinned = ghostty.config.title, !pinned.isEmpty {
+            lastComputedTitle = pinned
+            applyTitleToWindow()
+            return
+        }
+
         lastComputedTitle = to
         applyTitleToWindow()
     }
