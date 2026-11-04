@@ -212,6 +212,13 @@ class TitlebarTabsTahoeTerminalWindow: TransparentTitlebarTerminalWindow, NSTool
         // Keep the tab bar UI invisible: tabs remain fully functional (keybinds,
         // Window menu, AppleScript) but AppKit's bar is never shown.
         hideTabBarUI()
+        if #available(macOS 27.0, *) {
+            // Add some delay to cover the case where:
+            // AppKit resets the style after exiting fullscreen
+            DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(50)) { [weak self] in
+                self?.hideTabBarUI()
+            }
+        }
 
         // Setup an observer for the NSTabBar frame. When system appearance changes or
         // other events occur, the tab bar can resize and clear our constraints. When this
